@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import materialSeed from "@/data/materials.json";
+import { Package, Plus, X, Calendar, User, Info } from "lucide-react";
 import projects from "@/data/projects.json";
 
-const statusColor = {
-  PENDING: "bg-yellow-100 text-yellow-700",
-  APPROVED: "bg-green-100 text-green-700",
-  REJECTED: "bg-red-100 text-red-700",
+const STATUS_COLORS = {
+  PENDING: "bg-amber-50 text-amber-700 border-amber-200",
+  APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  REJECTED: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 export default function EngineerMaterials() {
   const { projectId } = useParams();
-  const authUser = JSON.parse(localStorage.getItem("authUser"));
+  const project = projects.find(p => p.id === projectId);
 
   const [filter, setFilter] = useState("ALL");
   const [materials, setMaterials] = useState([]);
@@ -24,218 +24,189 @@ export default function EngineerMaterials() {
     remarks: "",
   });
 
-  // 🔥 auto project resolve
-  const project = projects.find(p => p.id === projectId);
-
-  // ---------- PROJECT MATERIALS ----------
-  const projectMaterials = materials.filter(
-    m => m.projectId === projectId
-  );
-
-  // ---------- STATUS FILTER ----------
-  const filteredProjectMaterials = projectMaterials.filter(item => {
-    if (filter === "ALL") return true;
-    return item.status === filter;
-  });
-
-
-  // ---------- LOAD ----------
+  /* ================= SAMPLE DATA ================= */
   useEffect(() => {
-    const stored = localStorage.getItem("materials");
-    if (stored) {
-      setMaterials(JSON.parse(stored));
-    } else {
-      localStorage.setItem("materials", JSON.stringify(materialSeed));
-      setMaterials(materialSeed);
-    }
-  }, []);
-
-  // ---------- SAVE ----------
-  const saveData = (data) => {
-    setMaterials(data);
-    localStorage.setItem("materials", JSON.stringify(data));
-  };
-
-  // ---------- SUBMIT ----------
-  const handleSubmit = () => {
-    if (!form.materialName || !form.quantity || !form.unit) {
-      alert("Please fill all required fields");
-      return;
-    }
-
-    const newRequest = {
-      id: `mt-${Date.now()}`,
-      projectId: project.id,
-      projectName: project.name,
-
-      materialId: `mat-${Date.now()}`,
-      materialName: form.materialName,
-      quantity: Number(form.quantity),
-      unit: form.unit,
-
-      sender: {
-        id: authUser.id,
-        role: authUser.role,
-        name: authUser.name || "Site Engineer",
+    const sample = [
+      {
+        id: "m1",
+        projectId,
+        materialName: "Cement",
+        quantity: 15,
+        unit: "20 KG",
+        status: "PENDING",
+        requestedOn: "2025-12-23",
+        receiver: { name: "Project Owner" },
+        remarks: "urgent chaiye",
       },
-      receiver: {
-        id: project.ownerId || "owner-1",
-        role: "OWNER",
-        name: "Project Owner",
+      {
+        id: "m2",
+        projectId,
+        materialName: "Cement (OPC 53)",
+        quantity: 200,
+        unit: "BAGS",
+        status: "APPROVED",
+        requestedOn: "2025-03-05",
+        receiver: { name: "Project Owner" },
+        remarks: "",
       },
+      {
+        id: "m3",
+        projectId,
+        materialName: "Steel Rod",
+        quantity: 1,
+        unit: "TON",
+        status: "REJECTED",
+        requestedOn: "2025-02-18",
+        receiver: { name: "Project Owner" },
+        remarks: "quantity excess",
+      },
+    ];
+    setMaterials(sample);
+  }, [projectId]);
 
-      status: "PENDING",
-      requestedOn: new Date().toISOString().split("T")[0],
-      remarks: form.remarks,
-    };
-
-    const updated = [newRequest, ...materials];
-    saveData(updated);
-
-    setForm({
-      materialName: "",
-      quantity: "",
-      unit: "",
-      remarks: "",
-    });
-
-    setShowForm(false);
-  };
+  const visibleMaterials =
+    filter === "ALL"
+      ? materials
+      : materials.filter(m => m.status === filter);
 
   return (
-    <div className="space-y-6">
+    /* 🔥 FIXED CONTAINER */
+    <div className="w-full px-3 sm:px-6 lg:px-10 space-y-6">
 
-      {/* HEADER */}
-      <div className="flex justify-between items-center">
+      {/* ===== HEADER ===== */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Materials</h1>
-          <p className="text-sm text-gray-500">
-            Project: {project?.name}
+          <h1 className="text-xl sm:text-2xl font-black uppercase text-slate-800">
+            Material Indents
+          </h1>
+          <p className="text-[11px] font-bold uppercase text-slate-500">
+            Site: {project?.name}
           </p>
         </div>
 
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 rounded-md bg-blue-600 text-white"
+          onClick={() => setShowForm(true)}
+          className="w-full sm:w-auto px-5 py-3 bg-[#0B3C5D] text-white rounded-xl font-bold flex items-center justify-center gap-2"
         >
-          + Add Request
+          <Plus size={18} /> New Request
         </button>
       </div>
 
-      {/* FORM */}
-      {showForm && (
-        <div className="rounded-xl border bg-white p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              placeholder="Material Name"
-              className="border p-2 rounded"
-              value={form.materialName}
-              onChange={e =>
-                setForm({ ...form, materialName: e.target.value })
-              }
-            />
-            <input
-              placeholder="Quantity"
-              type="number"
-              className="border p-2 rounded"
-              value={form.quantity}
-              onChange={e =>
-                setForm({ ...form, quantity: e.target.value })
-              }
-            />
-            <input
-              placeholder="Unit (Bags / Kg / Ton)"
-              className="border p-2 rounded col-span-2"
-              value={form.unit}
-              onChange={e =>
-                setForm({ ...form, unit: e.target.value })
-              }
-            />
-          </div>
-
-          <textarea
-            placeholder="Remarks (optional)"
-            className="border p-2 rounded w-full"
-            value={form.remarks}
-            onChange={e =>
-              setForm({ ...form, remarks: e.target.value })
-            }
-          />
-
-          <div className="flex gap-2">
+      {/* ===== FILTER TABS (ONLY THIS SCROLLS) ===== */}
+      <div className="overflow-x-auto scrollbar-hide">
+        <div className="flex gap-3 min-w-max pb-1">
+          {["ALL", "PENDING", "APPROVED", "REJECTED"].map(tab => (
             <button
-              onClick={handleSubmit}
-              className="px-4 py-2 bg-green-600 text-white rounded"
+              key={tab}
+              onClick={() => setFilter(tab)}
+              className={`px-5 py-2 text-[11px] font-black uppercase rounded-full border whitespace-nowrap
+                ${
+                  filter === tab
+                    ? "bg-[#0B3C5D] text-white border-[#0B3C5D]"
+                    : "bg-white text-slate-500 border-slate-300"
+                }`}
             >
-              Submit
+              {tab}
             </button>
-            <button
-              onClick={() => setShowForm(false)}
-              className="px-4 py-2 bg-gray-200 rounded"
-            >
-              Cancel
-            </button>
-          </div>
+          ))}
         </div>
-      )}
-      {/* FILTER TABS */}
-<div className="flex gap-2">
-  {["ALL", "PENDING", "APPROVED", "REJECTED"].map(tab => (
-    <button
-      key={tab}
-      onClick={() => setFilter(tab)}
-      className={`px-3 py-1 text-sm rounded-full border transition
-        ${
-          filter === tab
-            ? "bg-blue-600 text-white"
-            : "bg-white text-gray-600 hover:bg-gray-100"
-        }
-      `}
-    >
-      {tab}
-    </button>
-  ))}
-</div>
+      </div>
 
-
-      {/* LIST */}
-      <div className="space-y-4">
-        {filteredProjectMaterials.map(item => (
+      {/* ===== LIST ===== */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {visibleMaterials.map(item => (
           <div
             key={item.id}
-            className="rounded-xl border bg-white p-4 shadow-sm"
+            className="bg-white rounded-2xl border p-4 sm:p-5 shadow-sm space-y-3"
           >
-            <div className="flex justify-between items-start">
-              <h3 className="font-medium">{item.materialName}</h3>
+            <div className="flex justify-between gap-3">
+              <div className="flex gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                  <Package size={16} className="text-slate-500" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-sm truncate">
+                    {item.materialName}
+                  </p>
+                  <p className="text-[10px] font-black uppercase text-slate-400">
+                    Qty: {item.quantity} {item.unit}
+                  </p>
+                </div>
+              </div>
 
               <span
-                className={`text-xs px-2 py-1 rounded-full ${statusColor[item.status]}`}
+                className={`text-[9px] px-2 py-1 rounded-md border font-black uppercase ${STATUS_COLORS[item.status]}`}
               >
                 {item.status}
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-4 text-sm text-gray-600">
-              <div><b>Qty:</b> {item.quantity} {item.unit}</div>
-              <div><b>Date:</b> {item.requestedOn}</div>
-              <div><b>From:</b> {item.sender.name}</div>
-              <div><b>To:</b> {item.receiver.name}</div>
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t">
+              <div>
+                <p className="text-[9px] uppercase font-black text-slate-400 flex items-center gap-1">
+                  <Calendar size={10} /> Requested
+                </p>
+                <p className="text-xs font-bold">{item.requestedOn}</p>
+              </div>
+
+              <div>
+                <p className="text-[9px] uppercase font-black text-slate-400 flex items-center gap-1">
+                  <User size={10} /> Recipient
+                </p>
+                <p className="text-xs font-bold truncate">
+                  {item.receiver.name}
+                </p>
+              </div>
             </div>
 
             {item.remarks && (
-              <div className="mt-3 text-sm text-gray-500 italic">
-                “{item.remarks}”
+              <div className="p-3 bg-slate-50 rounded-xl flex gap-2">
+                <Info size={14} className="text-slate-400 shrink-0" />
+                <p className="text-[11px] italic text-slate-500">
+                  “{item.remarks}”
+                </p>
               </div>
             )}
           </div>
         ))}
-
-        {filteredProjectMaterials.length === 0 && (
-          <p className="text-sm text-gray-500">
-            No material requests yet
-          </p>
-        )}
       </div>
+
+      {/* ===== MODAL ===== */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
+          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-4">
+            <div className="flex justify-between">
+              <h3 className="font-black uppercase">New Material Request</h3>
+              <button onClick={() => setShowForm(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <input
+              placeholder="Material Name"
+              className="w-full bg-slate-100 p-4 rounded-xl font-bold"
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                placeholder="Quantity"
+                className="bg-slate-100 p-4 rounded-xl font-bold"
+              />
+              <input
+                placeholder="Unit"
+                className="bg-slate-100 p-4 rounded-xl font-bold"
+              />
+            </div>
+            <textarea
+              placeholder="Remarks"
+              className="bg-slate-100 p-4 rounded-xl min-h-[90px] font-bold"
+            />
+
+            <button className="w-full py-4 bg-emerald-600 text-white rounded-xl font-black uppercase">
+              Submit Indent
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

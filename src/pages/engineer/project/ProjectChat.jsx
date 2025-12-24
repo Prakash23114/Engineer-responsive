@@ -6,7 +6,7 @@ import chatSeed from "@/data/chatMessages.json";
 
 export default function ProjectChat() {
   const { projectId } = useParams();
-  const authUser = JSON.parse(localStorage.getItem("authUser"));
+  const authUser = JSON.parse(localStorage.getItem("authUser")) || { id: "unknown" };
   const messagesEndRef = useRef(null);
 
   const project = projects.find(p => p.id === projectId);
@@ -14,54 +14,36 @@ export default function ProjectChat() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
 
-  // ---------- LOAD ----------
+  /* LOAD */
   useEffect(() => {
     const stored = localStorage.getItem("chatMessages");
     if (stored) {
       setMessages(JSON.parse(stored));
     } else {
-      localStorage.setItem(
-        "chatMessages",
-        JSON.stringify(chatSeed)
-      );
+      localStorage.setItem("chatMessages", JSON.stringify(chatSeed));
       setMessages(chatSeed);
     }
   }, []);
 
-  // ---------- AUTO SCROLL ----------
+  /* AUTO SCROLL */
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ---------- FILTER PROJECT MESSAGES ----------
-  const projectMessages = messages.filter(
-    m => m.projectId === projectId
-  );
+  const projectMessages = messages.filter(m => m.projectId === projectId);
 
-  // ---------- SEND ----------
+  /* SEND */
   const sendMessage = () => {
     if (!input.trim()) return;
 
     const newMessage = {
       id: `msg-${Date.now()}`,
-      projectId: project.id,
-      projectName: project.name,
-
-      sender: {
-        id: authUser.id,
-        role: authUser.role,
-        name: authUser.name || "Engineer",
-      },
-      receiver: {
-        id: project.ownerId || "owner-1",
-        role: "OWNER",
-        name: "Project Owner",
-      },
-
+      projectId: project?.id,
+      projectName: project?.name,
+      sender: { id: authUser.id, name: authUser.name || "Engineer" },
+      receiver: { id: "owner-1", name: "Project Owner" },
       message: input,
-      type: "TEXT",
       createdAt: new Date().toISOString(),
-      status: "SENT",
     };
 
     const updated = [...messages, newMessage];
@@ -71,57 +53,58 @@ export default function ProjectChat() {
   };
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl border overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-120px)] bg-white rounded-2xl border overflow-hidden">
 
       {/* HEADER */}
-      <div className="flex items-center justify-between px-6 py-4 border-b">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center font-bold text-orange-600">
+      <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 border-b bg-white shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-orange-100 flex items-center justify-center font-bold text-orange-600 text-xs sm:text-base">
             {project?.name?.charAt(0)}
           </div>
-          <div>
-            <p className="font-semibold">
-              {project?.name} – Site Chat
+          <div className="min-w-0">
+            <p className="font-bold text-xs sm:text-base truncate">
+              {project?.name}
             </p>
-            <p className="text-xs text-green-600">
-              ● ONLINE
+            <p className="text-[9px] sm:text-xs text-green-600 font-bold uppercase">
+              ● Online
             </p>
           </div>
         </div>
 
-        <div className="flex gap-4 text-orange-600">
-          <Phone className="cursor-pointer" />
-          <Video className="cursor-pointer" />
+        <div className="flex gap-2 sm:gap-4 text-orange-600">
+          <Phone size={18} />
+          <Video size={18} />
         </div>
       </div>
 
       {/* MESSAGES */}
-      <div className="h-[calc(75vh-64px)] flex flex-col bg-white rounded-xl border overflow-hidden">
-
-
+      <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 space-y-3 bg-slate-50">
         {projectMessages.map(msg => {
           const isMe = msg.sender.id === authUser.id;
 
           return (
-            <div
-              key={msg.id}
-              className={`flex ${isMe ? "justify-end" : "justify-start"}`}
-            >
+            <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[70%] px-4 py-3 rounded-xl shadow
-                  ${
-                    isMe
-                      ? "bg-blue-900 text-white rounded-br-none"
-                      : "bg-white text-gray-800 rounded-bl-none"
-                  }`}
+                className={`
+                  max-w-[78%] sm:max-w-[70%]
+                  px-3 py-2.5
+                  rounded-xl
+                  text-[12px] sm:text-sm
+                  shadow-sm
+                  ${isMe
+                    ? "bg-[#0B3C5D] text-white rounded-tr-none"
+                    : "bg-white text-gray-800 rounded-tl-none border"}
+                `}
               >
                 {!isMe && (
-                  <p className="text-sm font-semibold text-orange-600">
+                  <p className="text-[9px] font-black text-orange-600 uppercase mb-0.5">
                     {msg.sender.name}
                   </p>
                 )}
-                <p className="text-sm mt-1">{msg.message}</p>
-                <p className="text-xs text-right opacity-70 mt-2">
+                <p className="leading-snug whitespace-pre-wrap">
+                  {msg.message}
+                </p>
+                <p className="text-[9px] text-right mt-1 opacity-60 font-bold">
                   {new Date(msg.createdAt).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
@@ -131,26 +114,26 @@ export default function ProjectChat() {
             </div>
           );
         })}
-
         <div ref={messagesEndRef} />
       </div>
 
       {/* INPUT */}
-      <div className="px-4 py-3 border-t flex items-center gap-3">
-        <Camera className="text-orange-600 cursor-pointer" />
-        <Paperclip className="text-orange-600 cursor-pointer" />
+      <div className="px-2.5 py-2 border-t bg-white flex items-center gap-2 shrink-0">
+        <button className="p-1.5 text-orange-600">
+          <Camera size={18} />
+        </button>
 
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && sendMessage()}
           placeholder="Type message..."
-          className="flex-1 border rounded-full px-4 py-2 text-sm"
+          className="flex-1 bg-slate-100 rounded-full px-3 py-2 text-[12px] focus:ring-2 focus:ring-orange-500 outline-none"
         />
 
         <button
           onClick={sendMessage}
-          className="bg-orange-600 text-white p-2 rounded-full"
+          className="bg-orange-600 text-white p-2 rounded-full active:scale-90"
         >
           <Send size={16} />
         </button>
